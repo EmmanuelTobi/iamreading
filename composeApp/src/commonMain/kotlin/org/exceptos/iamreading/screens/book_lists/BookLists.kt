@@ -44,7 +44,7 @@ fun BookLists(
                 title = { 
                     Text(
                         getScreenTitle(status),
-                        fontSize = 20.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold
                     ) 
                 },
@@ -60,24 +60,24 @@ fun BookLists(
                             painter = painterResource(Res.drawable.ic_arrow_left),
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 },
                 actions = {
-                    IconButton(onClick = { onNavigateToAddBook() }) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_add),
-                            contentDescription = "Add Book",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
+//                    IconButton(onClick = { onNavigateToAddBook() }) {
+//                        Icon(
+//                            painter = painterResource(Res.drawable.ic_add),
+//                            contentDescription = "Add Book",
+//                            tint = MaterialTheme.colorScheme.onSurface
+//                        )
+//                    }
                 }
             )
         },
         floatingActionButton = {
 
-            if(openBottomSheet.value == true) {
+            if(openBottomSheet.value) {
 
                 BottomSheets(
                     onDismiss = {
@@ -149,7 +149,7 @@ fun BookLists(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(paddingValues)
-                                .padding(horizontal = 16.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
 

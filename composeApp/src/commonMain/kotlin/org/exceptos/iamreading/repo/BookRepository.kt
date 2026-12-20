@@ -82,14 +82,14 @@ class BookRepository(
         bookDao.insertBook(book)
     }
 
-    suspend fun addBookNote(description: String, bookName: String, noteFromPage: Int) {
+    suspend fun addBookNote(description: String, bookName: String, noteFromPage: Int, noteImage: String = "") {
         val bookNote = BookNotes(
             description = description,
             bookName = bookName,
             noteFromPage = noteFromPage,
             dateAdded = System.now().toString(),
             dateModified = System.now().toString(),
-            noteImage = ""
+            noteImage = noteImage
         )
         noteDao.insertAll(bookNote)
     }

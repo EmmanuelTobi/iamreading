@@ -14,7 +14,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.painterResource
+import kotlinx.coroutines.launch
 import org.exceptos.iamreading.data.model.BookStatus
+import org.exceptos.iamreading.widgets.FloatingSnackbarHost
 import org.exceptos.iamreading.widgets.IamReadingTextField
 import org.exceptos.iamreading.widgets.TextWidget
 import iamreading.composeapp.generated.resources.Res
@@ -27,7 +29,9 @@ fun AddBook(
     onNavigateBack: () -> Unit = {}
 ) {
 
-    var bookListViewModel: BookListsViewModel = remember { BookListsViewModel() }
+    val bookListViewModel: BookListsViewModel = remember { BookListsViewModel() }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var title by remember { mutableStateOf("") }
     var author by remember { mutableStateOf("") }
@@ -36,13 +40,20 @@ fun AddBook(
     var currentPage by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf(BookStatus.WANT_TO_READ) }
 
+    var titleError by remember { mutableStateOf(false) }
+    var authorError by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
     Scaffold(
+        snackbarHost = {
+            FloatingSnackbarHost(hostState = snackbarHostState)
+        },
         topBar = {
             TopAppBar(
                 title = { TextWidget(
                     "Add New Book",
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
                 ) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -50,12 +61,77 @@ fun AddBook(
                             painter = painterResource(Res.drawable.ic_arrow_left),
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
             )
+        },
+        bottomBar = {
+            BottomAppBar (
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                containerColor = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.background,
+                content = {
+                    Row {
+                        Button(
+                            onClick = {
+                                val isTitleEmpty = title.isBlank()
+                                val isAuthorEmpty = author.isBlank()
+
+                                if (isTitleEmpty || isAuthorEmpty) {
+                                    titleError = isTitleEmpty
+                                    authorError = isAuthorEmpty
+
+                                    val emptyFields = buildList {
+                                        if (isTitleEmpty) add("Title")
+                                        if (isAuthorEmpty) add("Author")
+                                    }
+
+                                    val message = if (emptyFields.size == 1) {
+                                        "${emptyFields.first()} cannot be empty"
+                                    } else {
+                                        "Please fill in the required fields: ${emptyFields.joinToString(", ")}"
+                                    }
+                                    errorMessage = message
+
+                                    coroutineScope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(
+                                            message = message,
+                                            duration = SnackbarDuration.Short
+                                        )
+                                    }
+
+                                } else {
+                                    bookListViewModel.addBook(
+                                        title = title,
+                                        author = author,
+                                        description = description,
+                                        imageUrl = null,
+                                        status = selectedStatus,
+                                        totalPages = totalPages.toIntOrNull() ?: 0,
+                                        currentPage = currentPage.toIntOrNull() ?: 0
+                                    )
+
+                                    onNavigateBack()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(top = 8.dp)
+                                .height(56.dp),
+                        ) {
+                            TextWidget(
+                                "Add Book",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.W500
+                            )
+                        }
+                    }
+                }
+            )
         }
+
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -63,13 +139,12 @@ fun AddBook(
                 .padding(paddingValues)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
             // Image placeholder
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .height(200.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -77,7 +152,8 @@ fun AddBook(
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(horizontal = 26.dp)
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_add),
@@ -95,16 +171,24 @@ fun AddBook(
 
             IamReadingTextField(
                 value = title,
-                onValueChange = { title = it },
+                onValueChange = {
+                    title = it
+                    if (titleError && it.isNotBlank()) titleError = false
+                },
                 label = "Title",
+                isError = titleError,
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                singleLine = true,
             )
 
             IamReadingTextField(
                 value = author,
-                onValueChange = { author = it },
+                onValueChange = {
+                    author = it
+                    if (authorError && it.isNotBlank()) authorError = false
+                },
                 label = "Author",
+                isError = authorError,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -140,7 +224,9 @@ fun AddBook(
 
             // Status selector (similar to BookDetails)
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth()
+                    .padding(top = 14.dp)
             ) {
                 Text(
                     "Reading Status (can be changed later)",
@@ -179,33 +265,6 @@ fun AddBook(
                         }
                     }
                 }
-            }
-
-            Button(
-                onClick = {
-                    if (title.isNotBlank() && author.isNotBlank()) {
-                        bookListViewModel.addBook(
-                            title = title,
-                            author = author,
-                            description = description,
-                            imageUrl = null,
-                            status = selectedStatus,
-                            totalPages = totalPages.toIntOrNull() ?: 0,
-                            currentPage = currentPage.toIntOrNull() ?: 0
-                        )
-
-                        onNavigateBack()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-                    .padding(top = 8.dp)
-                    .height(56.dp),
-            ) {
-                TextWidget(
-                    "Add Book",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.W500
-                )
             }
         }
     }

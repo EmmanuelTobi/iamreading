@@ -4,7 +4,6 @@ import dev.icerock.moko.mvvm.viewmodel.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import org.exceptos.iamreading.data.model.Book
 import org.exceptos.iamreading.data.model.BookNotes
@@ -30,8 +29,7 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
 
     fun loadBook(id: Int) {
         viewModelScope.launch {
-            bookRepository.getBookById(id).let { book ->
-                val bookValue = book.firstOrNull()
+            bookRepository.getBookById(id).collect { bookValue ->
                 _book.value = bookValue
                 bookValue?.let {
                     _currentPage.value = it.currentPage
@@ -42,6 +40,7 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
 
     fun updateBookStatus(status: BookStatus) {
         _book.value?.let { currentBook ->
+            _book.value = currentBook.copy(status = status.name)
             viewModelScope.launch {
                 bookRepository.updateBook(
                     id = currentBook.id,

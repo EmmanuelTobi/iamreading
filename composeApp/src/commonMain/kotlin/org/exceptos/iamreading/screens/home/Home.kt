@@ -234,7 +234,7 @@ fun LibraryContent(
                             )
                         }
                     }
-                }
+            }
         }
     }
 

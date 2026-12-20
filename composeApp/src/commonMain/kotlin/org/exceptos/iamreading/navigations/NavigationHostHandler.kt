@@ -9,6 +9,7 @@ import org.exceptos.iamreading.screens.book_details.BookDetails
 import org.exceptos.iamreading.screens.book_lists.AddBook
 import org.exceptos.iamreading.screens.book_lists.BookLists
 import org.exceptos.iamreading.screens.home.Home
+import org.exceptos.iamreading.screens.note.BookNotes
 
 @Composable
 fun NavigationHostHandler(navController: NavHostController) {
@@ -54,6 +55,18 @@ fun NavigationHostHandler(navController: NavHostController) {
         composable<NavigationObjects.BookDetailsScreen> {
             BookDetails(
                 bookId = it.toRoute<NavigationObjects.BookDetailsScreen>().bookId,
+                onNavigateBack = {
+                    navController.popBackStack()
+                },
+                onNavigateToBookNotes = { bookId ->
+                    navController.navigate(NavigationObjects.BookNotesScreen(bookId))
+                }
+            )
+        }
+
+        composable<NavigationObjects.BookNotesScreen> {
+            BookNotes(
+                bookId = it.toRoute<NavigationObjects.BookNotesScreen>().bookId,
                 onNavigateBack = {
                     navController.popBackStack()
                 }

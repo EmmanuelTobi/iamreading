@@ -31,6 +31,7 @@ fun BookItem(
     description: String,
     author: String,
     status: String? = null,
+    showStatus: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -66,7 +67,6 @@ fun BookItem(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = title,
@@ -89,23 +89,28 @@ fun BookItem(
                 Text(
                     text = author,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.primary
                 )
-                
-                // Show status tag if available
-                status?.let {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                    ) {
-                        Text(
-                            text = it.replace('_', ' '),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
+
+                if(showStatus) {
+
+                    // Show status tag if available
+                    status?.let {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                        ) {
+                            Text(
+                                text = it.replace('_', ' '),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
+
                 }
             }
         }
