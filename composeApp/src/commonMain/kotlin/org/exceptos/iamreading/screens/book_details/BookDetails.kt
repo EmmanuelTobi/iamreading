@@ -1,8 +1,10 @@
 package org.exceptos.iamreading.screens.book_details
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,13 +23,13 @@ import iamreading.composeapp.generated.resources.ic_delete
 import iamreading.composeapp.generated.resources.ic_edit
 import iamreading.composeapp.generated.resources.ic_info
 import iamreading.composeapp.generated.resources.ic_sticky_note
-import org.exceptos.iamreading.data.model.Book
 import org.exceptos.iamreading.data.model.BookNotes
 import org.exceptos.iamreading.data.model.BookStatus
 import org.exceptos.iamreading.themes.AccentGreen
 import org.exceptos.iamreading.themes.Primary
 import org.exceptos.iamreading.views.BookItem
-import org.exceptos.iamreading.widgets.IamReadingTextField
+import org.exceptos.iamreading.screens.note.NoteDetailsBottomSheet
+import org.exceptos.iamreading.views.NoteItem
 import org.exceptos.iamreading.widgets.TextWidget
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,11 +38,13 @@ fun BookDetails(
     bookId: Int,
     onNavigateBack: () -> Unit = {},
     onNavigateToBookNotes: (Int) -> Unit = {},
+    onNavigateToBookNotesList: (Int) -> Unit = {},
     viewModel: BookDetailsViewModel = remember { BookDetailsViewModel() }
 ) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showEditDialog by remember { mutableStateOf(false) }
     var currentPage by remember { mutableStateOf("") }
+    var selectedNoteForBottomSheet by remember { mutableStateOf<BookNotes?>(null) }
 
     LaunchedEffect(bookId) {
         viewModel.loadBook(bookId)
@@ -108,7 +112,7 @@ fun BookDetails(
                 .fillMaxSize()
                 .padding(padding),
             contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Book Info
             item {
@@ -310,19 +314,39 @@ fun BookDetails(
             if (book?.status == BookStatus.CURRENTLY_READING.name || bookNotes.isNotEmpty()) {
                 item {
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+
                     ) {
+                        Spacer(modifier = Modifier.height(16.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "Notes",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Row (
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Primary.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_sticky_note),
+                                        contentDescription = null,
+                                        tint = Primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    "Notes",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                             Button(
                                 onClick = { book?.let { onNavigateToBookNotes(it.id) } },
                                 shape = RoundedCornerShape(50),
@@ -337,11 +361,50 @@ fun BookDetails(
                                 Text("Add Note", fontWeight = FontWeight.Medium)
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(6.dp))
                     }
                 }
 
-                items(bookNotes) { note ->
-                    NoteItem(note)
+                if (bookNotes.isEmpty()) {
+
+                    item {
+                        Text(
+                            text = "No notes added yet.",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    }
+
+                } else {
+                    val recentNotes = bookNotes.take(3)
+                    itemsIndexed(recentNotes) { index, note ->
+                        NoteItem(
+                            note = note,
+                            showDivider = index < recentNotes.size - 1,
+                            onClick = {
+                                selectedNoteForBottomSheet = note
+                            }
+                        )
+                    }
+
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(
+                                onClick = { book?.let { onNavigateToBookNotesList(it.id) } }
+                            ) {
+                                Text(
+                                    text = if (bookNotes.size > 3) "View More (${bookNotes.size})" else "View All Notes",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -351,6 +414,7 @@ fun BookDetails(
                     Column(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             "Statistics",
                             style = MaterialTheme.typography.titleMedium,
@@ -375,6 +439,13 @@ fun BookDetails(
                 }
             }
 
+        }
+
+        selectedNoteForBottomSheet?.let { note ->
+            NoteDetailsBottomSheet(
+                note = note,
+                onDismiss = { selectedNoteForBottomSheet = null }
+            )
         }
 
         if (showDeleteDialog) {
@@ -420,48 +491,5 @@ private fun StatItem(label: String, value: String) {
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface
         )
-    }
-}
-
-@Composable
-private fun NoteItem(note: BookNotes) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(1.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_sticky_note),
-                contentDescription = null,
-                tint = Primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = note.description,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Page ${note.noteFromPage}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
-            }
-        }
     }
 }
