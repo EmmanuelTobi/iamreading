@@ -1,11 +1,15 @@
 package org.exceptos.iamreading.screens.book_details
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +27,7 @@ import iamreading.composeapp.generated.resources.ic_delete
 import iamreading.composeapp.generated.resources.ic_edit
 import iamreading.composeapp.generated.resources.ic_info
 import iamreading.composeapp.generated.resources.ic_sticky_note
+import org.exceptos.iamreading.data.model.Book
 import org.exceptos.iamreading.data.model.BookNotes
 import org.exceptos.iamreading.data.model.BookStatus
 import org.exceptos.iamreading.themes.AccentGreen
@@ -30,6 +35,8 @@ import org.exceptos.iamreading.themes.Primary
 import org.exceptos.iamreading.views.BookItem
 import org.exceptos.iamreading.screens.note.NoteDetailsBottomSheet
 import org.exceptos.iamreading.views.NoteItem
+import org.exceptos.iamreading.widgets.BottomSheets
+import org.exceptos.iamreading.widgets.IamReadingTextField
 import org.exceptos.iamreading.widgets.TextWidget
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -448,28 +455,295 @@ fun BookDetails(
             )
         }
 
-        if (showDeleteDialog) {
-            AlertDialog(
-                onDismissRequest = { showDeleteDialog = false },
-                title = { Text("Delete Book") },
-                text = { Text("Are you sure you want to delete this book?") },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            viewModel.deleteBook()
-                            showDeleteDialog = false
-                            onNavigateBack()
-                        }
-                    ) { Text("Delete") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDeleteDialog = false }) {
-                        Text("Cancel")
+        if (showEditDialog) {
+            book?.let { currentBook ->
+                EditBookBottomSheet(
+                    book = currentBook,
+                    onDismiss = { showEditDialog = false },
+                    onSave = { title, author, description, status, totalPages, currentPageValue ->
+                        viewModel.updateBook(
+                            title = title,
+                            author = author,
+                            description = description,
+                            status = status,
+                            totalPages = totalPages,
+                            currentPage = currentPageValue
+                        )
+                        showEditDialog = false
                     }
+                )
+            }
+        }
+
+        if (showDeleteDialog) {
+            DeleteBookBottomSheet(
+                bookTitle = book?.title,
+                onDismiss = { showDeleteDialog = false },
+                onConfirmDelete = {
+                    viewModel.deleteBook()
+                    showDeleteDialog = false
+                    onNavigateBack()
                 }
             )
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditBookBottomSheet(
+    book: Book,
+    onDismiss: () -> Unit,
+    onSave: (
+        title: String,
+        author: String,
+        description: String,
+        status: BookStatus,
+        totalPages: Int,
+        currentPage: Int
+    ) -> Unit
+) {
+    var title by remember(book.id) { mutableStateOf(book.title) }
+    var author by remember(book.id) { mutableStateOf(book.author) }
+    var description by remember(book.id) { mutableStateOf(book.description) }
+    var totalPages by remember(book.id) {
+        mutableStateOf(if (book.totalPages > 0) book.totalPages.toString() else "")
+    }
+    var currentPage by remember(book.id) {
+        mutableStateOf(if (book.currentPage > 0) book.currentPage.toString() else "")
+    }
+    var selectedStatus by remember(book.id) {
+        mutableStateOf(
+            try {
+                BookStatus.valueOf(book.status)
+            } catch (_: Exception) {
+                BookStatus.WANT_TO_READ
+            }
+        )
+    }
+
+    var titleError by remember { mutableStateOf(false) }
+    var authorError by remember { mutableStateOf(false) }
+
+    BottomSheets(
+        onDismiss = { onDismiss() },
+        title = "Edit Book",
+        skipPartiallyExpanded = true,
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                IamReadingTextField(
+                    value = title,
+                    onValueChange = {
+                        title = it
+                        if (titleError && it.isNotBlank()) titleError = false
+                    },
+                    label = "Title",
+                    isError = titleError,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                IamReadingTextField(
+                    value = author,
+                    onValueChange = {
+                        author = it
+                        if (authorError && it.isNotBlank()) authorError = false
+                    },
+                    label = "Author",
+                    isError = authorError,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+
+                IamReadingTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = "Description (optional)",
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    IamReadingTextField(
+                        value = totalPages,
+                        onValueChange = { input ->
+                            totalPages = input.filter { it.isDigit() }
+                        },
+                        label = "Total Pages",
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                    IamReadingTextField(
+                        value = currentPage,
+                        onValueChange = { input ->
+                            currentPage = input.filter { it.isDigit() }
+                        },
+                        label = "Current Page",
+                        modifier = Modifier.weight(1f),
+                        singleLine = true
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+                TextWidget(
+                    text = "Reading Status",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BookStatus.entries.forEach { status ->
+                        val isSelected = selectedStatus == status
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { selectedStatus = status },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isSelected) {
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                }
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = isSelected,
+                                    onClick = { selectedStatus = status }
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = status.name.replace('_', ' '),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Cancel", fontWeight = FontWeight.Medium)
+                    }
+                    Button(
+                        onClick = {
+                            val isTitleEmpty = title.isBlank()
+                            val isAuthorEmpty = author.isBlank()
+                            if (isTitleEmpty || isAuthorEmpty) {
+                                titleError = isTitleEmpty
+                                authorError = isAuthorEmpty
+                            } else {
+                                onSave(
+                                    title,
+                                    author,
+                                    description,
+                                    selectedStatus,
+                                    totalPages.toIntOrNull() ?: 0,
+                                    currentPage.toIntOrNull() ?: 0
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Save Changes", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun DeleteBookBottomSheet(
+    bookTitle: String?,
+    onDismiss: () -> Unit,
+    onConfirmDelete: () -> Unit
+) {
+    BottomSheets(
+        onDismiss = { onDismiss() },
+        title = "Delete Book",
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                Text(
+                    text = if (!bookTitle.isNullOrBlank()) {
+                        "Are you sure you want to delete \"$bookTitle\"? This action cannot be undone."
+                    } else {
+                        "Are you sure you want to delete this book? This action cannot be undone."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 20.sp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Cancel", fontWeight = FontWeight.Medium)
+                    }
+                    Button(
+                        onClick = onConfirmDelete,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("Delete", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    )
 }
 
 @Composable

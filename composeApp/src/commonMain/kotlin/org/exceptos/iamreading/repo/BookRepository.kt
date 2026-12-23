@@ -114,6 +114,8 @@ class BookRepository(
         return noteDao.findByTitle(bookName.trim())
     }
 
+    suspend fun getAllNotes(): List<BookNotes> = noteDao.getAll()
+
     suspend fun deleteBook(book: Book) = bookDao.deleteBook(book)
 
     suspend fun deleteAllBooks() = bookDao.deleteAllBooks()
@@ -127,8 +129,14 @@ class BookRepository(
         status: BookStatus,
         totalNotes: Int = 0,
         totalPages: Int = 0,
-        currentPage: Int = 0
+        currentPage: Int = 0,
+        previousTitle: String? = null
     ) {
-        bookDao.updateBook(id, title, author, description, imageUrl, status.name, totalNotes, totalPages, currentPage)
+        val cleanTitle = title.trim()
+        bookDao.updateBook(id, cleanTitle, author.trim(), description.trim(), imageUrl, status.name, totalNotes, totalPages, currentPage)
+        val cleanPrevious = previousTitle?.trim()
+        if (!cleanPrevious.isNullOrEmpty() && !cleanPrevious.equals(cleanTitle, ignoreCase = false)) {
+            noteDao.updateBookName(cleanPrevious, cleanTitle)
+        }
     }
 }

@@ -21,6 +21,9 @@ interface BookNoteDao {
     @Delete
     suspend fun delete(bookNote: BookNotes)
 
+    @Query("UPDATE book_notes SET bookName = :newTitle WHERE LOWER(bookName) = LOWER(:oldTitle)")
+    suspend fun updateBookName(oldTitle: String, newTitle: String)
+
     @Query("DELETE FROM book_notes")
     suspend fun deleteAll()
 

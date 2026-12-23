@@ -8,12 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
 import org.exceptos.iamreading.data.model.Book
 import org.exceptos.iamreading.data.model.BookNotes
 import org.exceptos.iamreading.data.model.BookStatus
 import org.exceptos.iamreading.repo.BookRepository
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.math.roundToInt
 
 class BookDetailsViewModel : ViewModel(), KoinComponent {
     private val bookRepository: BookRepository by inject()
@@ -41,6 +45,7 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
                 _book.value = bookValue
                 bookValue?.let { currentBook ->
                     _currentPage.value = currentBook.currentPage
+                    updateReadingPace()
                     loadBookNotesForTitle(currentBook.title)
                 }
             }
@@ -50,6 +55,7 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
     fun updateBookStatus(status: BookStatus) {
         _book.value?.let { currentBook ->
             _book.value = currentBook.copy(status = status.name)
+            updateReadingPace()
             viewModelScope.launch {
                 bookRepository.updateBook(
                     id = currentBook.id,
@@ -62,6 +68,55 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
                     totalPages = currentBook.totalPages,
                     currentPage = currentBook.currentPage
                 )
+            }
+        }
+    }
+
+    fun updateBook(
+        title: String,
+        author: String,
+        description: String,
+        status: BookStatus,
+        totalPages: Int,
+        currentPage: Int
+    ) {
+        val currentBook = _book.value ?: return
+        val cleanTitle = title.trim()
+        val cleanAuthor = author.trim()
+        val cleanDescription = description.trim()
+        val sanitizedTotalPages = maxOf(0, totalPages)
+        val sanitizedCurrentPage = if (sanitizedTotalPages > 0) {
+            currentPage.coerceIn(0, sanitizedTotalPages)
+        } else {
+            maxOf(0, currentPage)
+        }
+
+        _book.value = currentBook.copy(
+            title = cleanTitle,
+            author = cleanAuthor,
+            description = cleanDescription,
+            status = status.name,
+            totalPages = sanitizedTotalPages,
+            currentPage = sanitizedCurrentPage
+        )
+        _currentPage.value = sanitizedCurrentPage
+        updateReadingPace()
+
+        viewModelScope.launch {
+            bookRepository.updateBook(
+                id = currentBook.id,
+                title = cleanTitle,
+                author = cleanAuthor,
+                description = cleanDescription,
+                imageUrl = currentBook.imageUrl,
+                status = status,
+                totalNotes = currentBook.totalNotes,
+                totalPages = sanitizedTotalPages,
+                currentPage = sanitizedCurrentPage,
+                previousTitle = currentBook.title
+            )
+            if (!cleanTitle.equals(currentBook.title.trim(), ignoreCase = true)) {
+                loadBookNotesForTitle(cleanTitle)
             }
         }
     }
@@ -94,15 +149,21 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
     private fun updateReadingPace() {
         val notes = _bookNotes.value
         val currPage = _currentPage.value
-        _averageReadingPace.value = calculatePace(notes, currPage)
+        val status = _book.value?.status
+        _averageReadingPace.value = calculatePace(notes, currPage, status)
     }
 
-    private fun calculatePace(notes: List<BookNotes>, currentPage: Int): String {
-        if (notes.isEmpty()) {
-            return if (currentPage > 0) "$currentPage pages/day" else "0 pages/day"
-        }
+    private fun calculatePace(
+        notes: List<BookNotes>,
+        currentPage: Int,
+        status: String?
+    ): String {
+        val maxPageInNotes = notes.maxOfOrNull { it.noteFromPage } ?: 0
+        val totalPagesRead = maxOf(currentPage, maxPageInNotes)
 
-        val noteDates = notes.mapNotNull { note ->
+        if (totalPagesRead <= 0) return "0 pages/day"
+
+        val noteInstants = notes.mapNotNull { note ->
             try {
                 Instant.parse(note.dateAdded)
             } catch (_: Exception) {
@@ -110,25 +171,39 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
             }
         }.sorted()
 
-        if (noteDates.isEmpty()) {
-            return if (currentPage > 0) "$currentPage pages/day" else "0 pages/day"
+        if (noteInstants.isEmpty()) {
+            return "No dated logs yet"
         }
 
-        val minInstant = noteDates.first()
-        val maxInstant = maxOf(noteDates.last(), Clock.System.now())
+        val timeZone = TimeZone.currentSystemDefault()
+        val firstDate = noteInstants.first().toLocalDateTime(timeZone).date
+        val lastNoteDate = noteInstants.last().toLocalDateTime(timeZone).date
+        val today = Clock.System.now().toLocalDateTime(timeZone).date
 
-        val durationDays = (maxInstant - minInstant).inWholeDays
-        val readingDays = maxOf(1L, durationDays + 1L)
+        val endDate = if (status == BookStatus.FINISHED.name) {
+            lastNoteDate
+        } else {
+            maxOf(lastNoteDate, today)
+        }
 
-        val maxPageInNotes = notes.maxOfOrNull { it.noteFromPage } ?: 0
-        val totalPagesRead = maxOf(currentPage, maxPageInNotes)
+        val calendarDaysSpan = firstDate.daysUntil(endDate)
+        val readingDays = maxOf(1, calendarDaysSpan + 1)
 
-        if (totalPagesRead <= 0) return "0 pages/day"
+        val rawPace = totalPagesRead.toDouble() / readingDays
+        val roundedPace = (rawPace * 10.0).roundToInt() / 10.0
 
-        val pace = (totalPagesRead.toDouble() / readingDays).toInt()
-        val paceString = if (pace < 1) "< 1" else pace.toString()
+        if (rawPace > 0.0 && roundedPace == 0.0) {
+            return "< 0.1 pages/day"
+        }
 
-        return "$paceString pages/day"
+        val paceText = if (roundedPace % 1.0 == 0.0) {
+            roundedPace.toInt().toString()
+        } else {
+            roundedPace.toString()
+        }
+        val unit = if (roundedPace == 1.0) "page/day" else "pages/day"
+
+        return "$paceText $unit"
     }
 
     fun analyzeBookWithAI(question: String, analyzeNotes: Boolean = false) {

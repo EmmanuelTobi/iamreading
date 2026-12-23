@@ -25,10 +25,13 @@ import androidx.compose.ui.unit.dp
 fun BottomSheets(
     onDismiss: ( isOpen: Boolean) -> Unit,
     content: @Composable () -> Unit,
-    title: String?
+    title: String?,
+    skipPartiallyExpanded: Boolean = false
 ) {
 
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = skipPartiallyExpanded
+    )
     ModalBottomSheet(
         onDismissRequest = {
             onDismiss(sheetState.isVisible)
