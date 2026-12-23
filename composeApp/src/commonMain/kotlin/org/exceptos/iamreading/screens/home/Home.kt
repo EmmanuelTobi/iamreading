@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import org.jetbrains.compose.resources.painterResource
@@ -57,7 +59,8 @@ fun Home(
     onNavigateToBookLists: (BookStatus) -> Unit,
     onNavigateToAddBook: () -> Unit,
     onNavigateToBookDetails: (Int) -> Unit,
-    onNavigateToAllBooks: () -> Unit = {}
+    onNavigateToAllBooks: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {}
 ) {
 
     Scaffold(
@@ -79,6 +82,15 @@ fun Home(
                         contentDescription = "Menu",
                         tint = MaterialTheme.colorScheme.primary
                     )
+                },
+                actions = {
+                    IconButton(onClick = onNavigateToProfile) {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = "Profile",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 },
             )
         }

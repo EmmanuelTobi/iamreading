@@ -34,4 +34,7 @@ class NavigationObjects {
         val bookId: Int
     )
 
+    @Serializable
+    object ProfileScreen
+
 }
