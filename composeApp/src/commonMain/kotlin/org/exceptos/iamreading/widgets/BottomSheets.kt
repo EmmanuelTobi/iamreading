@@ -40,7 +40,10 @@ fun BottomSheets(
         // Sheet content
         Column(modifier = Modifier.padding(16.dp)) {
             Spacer(modifier = Modifier.height(24.dp))
-            Row() {
+            Row(
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
 
                 if (title != null) {
                     TextWidget(text = title)
@@ -58,7 +61,7 @@ fun BottomSheets(
                 }
 
             }
-            Spacer(modifier = Modifier.height(34.dp))
+            Spacer(modifier = Modifier.height(24.dp))
             content()
         }
     }

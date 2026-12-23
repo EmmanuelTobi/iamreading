@@ -26,4 +26,9 @@ class NavigationObjects {
         val bookId: Int
     )
 
+    @Serializable
+    data class BookNotesListScreen (
+        val bookId: Int
+    )
+
 }
