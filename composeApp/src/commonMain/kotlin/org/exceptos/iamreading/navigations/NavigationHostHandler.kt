@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import org.exceptos.iamreading.screens.book_details.BookDetails
 import org.exceptos.iamreading.screens.book_lists.AddBook
+import org.exceptos.iamreading.screens.book_lists.AllBooks
 import org.exceptos.iamreading.screens.book_lists.BookLists
 import org.exceptos.iamreading.screens.home.Home
 import org.exceptos.iamreading.screens.note.BookNotes
@@ -23,6 +24,23 @@ fun NavigationHostHandler(navController: NavHostController) {
                 },
                 onNavigateToAddBook = {
                     navController.navigate(NavigationObjects.AddBookScreen)
+                },
+                onNavigateToBookDetails = { bookId ->
+                    navController.navigate(NavigationObjects.BookDetailsScreen(bookId))
+                },
+                onNavigateToAllBooks = {
+                    navController.navigate(NavigationObjects.AllBooksScreen)
+                }
+            )
+        }
+
+        composable<NavigationObjects.AllBooksScreen> {
+            AllBooks(
+                onNavigateToAddBook = {
+                    navController.navigate(NavigationObjects.AddBookScreen)
+                },
+                onNavigateBack = {
+                    navController.popBackStack()
                 },
                 onNavigateToBookDetails = { bookId ->
                     navController.navigate(NavigationObjects.BookDetailsScreen(bookId))

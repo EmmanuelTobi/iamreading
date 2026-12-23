@@ -43,6 +43,16 @@ class BookListsViewModel(status: BookStatus? = null) : ViewModel(), KoinComponen
 
     }
 
+    fun loadAllBooks() {
+        _books.value = ResultHandler.Loading
+
+        viewModelScope.launch {
+            bookRepository.getAllBooks().collect { bookList ->
+                _books.value = ResultHandler.Success(bookList)
+            }
+        }
+    }
+
     fun addBook(
         title: String,
         author: String,

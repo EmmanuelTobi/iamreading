@@ -14,6 +14,9 @@ class NavigationObjects {
     )
 
     @Serializable
+    object AllBooksScreen
+
+    @Serializable
     object AddBookScreen
 
     @Serializable

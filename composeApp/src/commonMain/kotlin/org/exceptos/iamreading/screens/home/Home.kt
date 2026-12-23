@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import org.jetbrains.compose.resources.painterResource
 import iamreading.composeapp.generated.resources.Res
 import iamreading.composeapp.generated.resources.ic_menu
@@ -54,7 +56,8 @@ import org.exceptos.iamreading.widgets.TextWidget
 fun Home(
     onNavigateToBookLists: (BookStatus) -> Unit,
     onNavigateToAddBook: () -> Unit,
-    onNavigateToBookDetails: (Int) -> Unit
+    onNavigateToBookDetails: (Int) -> Unit,
+    onNavigateToAllBooks: () -> Unit = {}
 ) {
 
     Scaffold(
@@ -84,7 +87,8 @@ fun Home(
             paddingValues,
             onNavigateToBookLists,
             onNavigateToAddBook,
-            onNavigateToBookDetails
+            onNavigateToBookDetails,
+            onNavigateToAllBooks
         )
     }
 }
@@ -95,6 +99,7 @@ fun LibraryContent(
     onNavigateToBookLists: (BookStatus) -> Unit,
     onNavigateToAddBook: () -> Unit,
     onNavigateToBookDetails: (Int) -> Unit,
+    onNavigateToAllBooks: () -> Unit = {},
     viewModel: HomeViewmodel = remember {
     HomeViewmodel()
 }) {
@@ -177,12 +182,31 @@ fun LibraryContent(
             )
 
             // My History Section
-            TextWidget(
-                text = "My History",
-                fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextWidget(
+                    text = "My History",
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+
+                if (allBooks.isNotEmpty()) {
+                    TextButton(
+                        onClick = onNavigateToAllBooks
+                    ) {
+                        Text(
+                            text = if (allBooks.size > 5) "View All (${allBooks.size})" else "View All",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
 
             if (allBooks.isEmpty()) {
                 // Empty History View
@@ -209,26 +233,27 @@ fun LibraryContent(
                     }
                 }
             } else {
-                    // Show all added books
-                    Column {
-                        allBooks.forEachIndexed { index, book ->
-                            BookItem(
-                                drawableResource = null,
-                                title = book.title,
-                                description = book.description,
-                                showDescription = false,
-                                author = book.author,
-                                status = book.status,
-                                showDivider = index < allBooks.size - 1,
-                                modifier = Modifier.clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null
-                                ) {
-                                    onNavigateToBookDetails(book.id)
-                                }
-                            )
-                        }
+                // Show recent added books
+                val displayedBooks = allBooks.take(5)
+                Column {
+                    displayedBooks.forEachIndexed { index, book ->
+                        BookItem(
+                            drawableResource = null,
+                            title = book.title,
+                            description = book.description,
+                            showDescription = false,
+                            author = book.author,
+                            status = book.status,
+                            showDivider = index < displayedBooks.size - 1,
+                            modifier = Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                onNavigateToBookDetails(book.id)
+                            }
+                        )
                     }
+                }
             }
         }
     }
