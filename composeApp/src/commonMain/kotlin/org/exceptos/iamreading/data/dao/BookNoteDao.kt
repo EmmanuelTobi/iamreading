@@ -12,7 +12,7 @@ interface BookNoteDao {
     @Query("SELECT * FROM book_notes")
     suspend fun getAll(): List<BookNotes>
 
-    @Query("SELECT * FROM book_notes WHERE bookName LIKE :title LIMIT 1")
+    @Query("SELECT * FROM book_notes WHERE LOWER(bookName) = LOWER(:title) ORDER BY id DESC")
     fun findByTitle(title: String): Flow<List<BookNotes>>
 
     @Insert
