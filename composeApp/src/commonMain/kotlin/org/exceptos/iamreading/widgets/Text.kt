@@ -10,6 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import org.exceptos.iamreading.themes.getAppFontFamily
 
 @Composable
 fun TextWidget(
@@ -21,12 +22,14 @@ fun TextWidget(
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
+    val fontFamily = getAppFontFamily()
     Text(
         text = text ?: "",
         modifier = modifier,
         maxLines = maxLines,
         overflow = overflow,
         style = TextStyle(
+            fontFamily = fontFamily,
             fontSize = fontSize ?: 16.sp,
             fontWeight = fontWeight ?: FontWeight.Normal,
             color = color ?: MaterialTheme.colorScheme.onSurface,
@@ -34,5 +37,6 @@ fun TextWidget(
         )
     )
 }
+
 
 
