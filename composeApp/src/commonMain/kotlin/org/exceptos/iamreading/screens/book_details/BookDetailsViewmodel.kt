@@ -1,6 +1,7 @@
 package org.exceptos.iamreading.screens.book_details
 
 import dev.icerock.moko.mvvm.viewmodel.ViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,13 +33,15 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
     private val _aiResponse = MutableStateFlow<String?>(null)
     val aiResponse: StateFlow<String?> = _aiResponse.asStateFlow()
 
+    private var notesJob: Job? = null
+
     fun loadBook(id: Int) {
         viewModelScope.launch {
             bookRepository.getBookById(id).collect { bookValue ->
                 _book.value = bookValue
-                bookValue?.let {
-                    _currentPage.value = it.currentPage
-                    updateReadingPace()
+                bookValue?.let { currentBook ->
+                    _currentPage.value = currentBook.currentPage
+                    loadBookNotesForTitle(currentBook.title)
                 }
             }
         }
@@ -63,38 +66,6 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
         }
     }
 
-    fun updateCurrentPage(page: Int) {
-        _currentPage.value = page
-        updateReadingPace()
-        _book.value?.let { currentBook ->
-            viewModelScope.launch {
-                bookRepository.updateBook(
-                    id = currentBook.id,
-                    title = currentBook.title,
-                    author = currentBook.author,
-                    description = currentBook.description,
-                    imageUrl = currentBook.imageUrl,
-                    status = BookStatus.valueOf(currentBook.status),
-                    totalNotes = currentBook.totalNotes,
-                    totalPages = currentBook.totalPages,
-                    currentPage = page
-                )
-            }
-        }
-    }
-
-    fun addBookNote(note: String, page: Int) {
-        _book.value?.let { currentBook ->
-            viewModelScope.launch {
-                bookRepository.addBookNote(
-                    description = note,
-                    bookName = currentBook.title,
-                    noteFromPage = page
-                )
-            }
-        }
-    }
-
     fun deleteBook() {
         _book.value?.let { currentBook ->
             viewModelScope.launch {
@@ -104,12 +75,18 @@ class BookDetailsViewModel : ViewModel(), KoinComponent {
     }
 
     fun loadBookNotes() {
-        _book.value?.let { currentBook ->
-            viewModelScope.launch {
-                bookRepository.getBookNotes(currentBook.title).collect { notes ->
-                    _bookNotes.value = notes
-                    updateReadingPace()
-                }
+        val title = _book.value?.title
+        if (title != null) {
+            loadBookNotesForTitle(title)
+        }
+    }
+
+    private fun loadBookNotesForTitle(title: String) {
+        notesJob?.cancel()
+        notesJob = viewModelScope.launch {
+            bookRepository.getBookNotes(title.trim()).collect { notes ->
+                _bookNotes.value = notes
+                updateReadingPace()
             }
         }
     }

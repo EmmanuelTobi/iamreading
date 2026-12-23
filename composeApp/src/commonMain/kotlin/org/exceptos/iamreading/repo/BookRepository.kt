@@ -78,14 +78,14 @@ class BookRepository(
             currentPage = currentPage
         )
 
-        println(book.author)
         bookDao.insertBook(book)
     }
 
     suspend fun addBookNote(description: String, bookName: String, noteFromPage: Int, noteImage: String = "") {
+        val cleanBookName = bookName.trim()
         val bookNote = BookNotes(
             description = description,
-            bookName = bookName,
+            bookName = cleanBookName,
             noteFromPage = noteFromPage,
             dateAdded = System.now().toString(),
             dateModified = System.now().toString(),
@@ -93,7 +93,7 @@ class BookRepository(
         )
         noteDao.insertAll(bookNote)
 
-        val book = bookDao.findByTitleDirect(bookName)
+        val book = bookDao.findByTitleDirect(cleanBookName)
         if (book != null) {
             val updatedCurrentPage = maxOf(book.currentPage, noteFromPage)
             bookDao.updateBook(
@@ -111,7 +111,7 @@ class BookRepository(
     }
 
     fun getBookNotes(bookName: String): Flow<List<BookNotes>> {
-        return noteDao.findByTitle(bookName)
+        return noteDao.findByTitle(bookName.trim())
     }
 
     suspend fun deleteBook(book: Book) = bookDao.deleteBook(book)
