@@ -1,6 +1,7 @@
 package org.exceptos.iamreading.screens.home
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -219,7 +220,10 @@ fun LibraryContent(
                                 author = book.author,
                                 status = book.status,
                                 showDivider = index < allBooks.size - 1,
-                                modifier = Modifier.clickable {
+                                modifier = Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) {
                                     onNavigateToBookDetails(book.id)
                                 }
                             )

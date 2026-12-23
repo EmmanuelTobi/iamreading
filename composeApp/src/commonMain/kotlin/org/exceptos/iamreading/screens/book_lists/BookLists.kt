@@ -1,6 +1,7 @@
 package org.exceptos.iamreading.screens.book_lists
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -144,7 +145,10 @@ fun BookLists(
 
                             itemsIndexed(items = result.data) { index, book ->
                                 Box(
-                                    Modifier.clickable {
+                                    Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
                                         onNavigateToBookDetails(book.id)
                                     }
                                 ) {

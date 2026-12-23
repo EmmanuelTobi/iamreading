@@ -1,6 +1,8 @@
 package org.exceptos.iamreading.screens.book_lists
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -233,14 +235,18 @@ fun AddBook(
                     BookStatus.values().forEach { status ->
                         val isSelected = selectedStatus == status
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null
+                                ) { selectedStatus = status },
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(
                                     alpha = 0.1f
                                 ) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                            ),
-                            onClick = { selectedStatus = status }
+                            )
                         ) {
                             Row(
                                 modifier = Modifier

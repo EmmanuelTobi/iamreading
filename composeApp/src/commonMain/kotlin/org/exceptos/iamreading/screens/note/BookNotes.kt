@@ -1,6 +1,7 @@
 package org.exceptos.iamreading.screens.note
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -142,11 +143,15 @@ fun BookNotes(
                 modifier = Modifier
                     .height(180.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .clickable {
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
                         selectedImageUri = if (selectedImageUri == null) {
                             "page_image_attached.jpg"
                         } else null
-                    }.padding(horizontal = 16.dp),
+                    }
+                    .padding(horizontal = 16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                 )
