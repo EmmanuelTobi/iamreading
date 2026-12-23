@@ -28,7 +28,7 @@ class BookNotesViewModel : ViewModel(), KoinComponent {
         description: String,
         pageNumber: Int,
         noteImage: String = "",
-        onSuccess: () -> Unit
+        onSuccess: () -> Unit,
     ) {
         val currentBook = _book.value ?: return
         viewModelScope.launch {
@@ -36,7 +36,7 @@ class BookNotesViewModel : ViewModel(), KoinComponent {
                 description = description,
                 bookName = currentBook.title,
                 noteFromPage = pageNumber,
-                noteImage = noteImage
+                noteImage = noteImage,
             )
             onSuccess()
         }

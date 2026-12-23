@@ -11,7 +11,7 @@ val AccentBlue = Color(0xFF06B6D4)
 val AccentGreen = Color(0xFF10B981)
 
 // Background colors
-val BackgroundLight = Color(0xFFF8F9FA)
+val BackgroundLight = Color(0xFFFFFFFF)
 val BackgroundDark = Color(0xFF121212)
 
 // Surface colors

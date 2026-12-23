@@ -76,15 +76,6 @@ fun Home(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 },
-                actions = {
-                    IconButton(onClick = {}) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_search),
-                            contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
             )
         }
     ) { paddingValues ->
@@ -218,16 +209,16 @@ fun LibraryContent(
                 }
             } else {
                     // Show all added books
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        allBooks.forEach { book ->
+                    Column {
+                        allBooks.forEachIndexed { index, book ->
                             BookItem(
                                 drawableResource = null,
                                 title = book.title,
                                 description = book.description,
+                                showDescription = false,
                                 author = book.author,
                                 status = book.status,
+                                showDivider = index < allBooks.size - 1,
                                 modifier = Modifier.clickable {
                                     onNavigateToBookDetails(book.id)
                                 }

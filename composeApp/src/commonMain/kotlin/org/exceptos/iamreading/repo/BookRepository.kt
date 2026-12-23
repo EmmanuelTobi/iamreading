@@ -92,6 +92,22 @@ class BookRepository(
             noteImage = noteImage
         )
         noteDao.insertAll(bookNote)
+
+        val book = bookDao.findByTitleDirect(bookName)
+        if (book != null) {
+            val updatedCurrentPage = maxOf(book.currentPage, noteFromPage)
+            bookDao.updateBook(
+                id = book.id,
+                title = book.title,
+                author = book.author,
+                description = book.description,
+                imageUrl = book.imageUrl,
+                status = book.status,
+                totalNotes = book.totalNotes + 1,
+                totalPages = book.totalPages,
+                currentPage = updatedCurrentPage
+            )
+        }
     }
 
     fun getBookNotes(bookName: String): Flow<List<BookNotes>> {

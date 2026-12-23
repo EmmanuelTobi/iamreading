@@ -60,7 +60,7 @@ fun LibraryItem(
                 Card(
                     modifier = Modifier.size(56.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = color)
+                    colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.3f))
                 ) {
                     Image(
                         painterResource(drawableResource!!),

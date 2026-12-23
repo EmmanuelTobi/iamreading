@@ -37,7 +37,6 @@ fun AddBook(
     var author by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var totalPages by remember { mutableStateOf("") }
-    var currentPage by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf(BookStatus.WANT_TO_READ) }
 
     var titleError by remember { mutableStateOf(false) }
@@ -50,11 +49,16 @@ fun AddBook(
         },
         topBar = {
             TopAppBar(
-                title = { TextWidget(
-                    "Add New Book",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                ) },
+                title = {
+                    TextWidget(
+                        "Add New Book",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -68,7 +72,7 @@ fun AddBook(
             )
         },
         bottomBar = {
-            BottomAppBar (
+            BottomAppBar(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 containerColor = MaterialTheme.colorScheme.background,
                 contentColor = MaterialTheme.colorScheme.background,
@@ -91,7 +95,11 @@ fun AddBook(
                                     val message = if (emptyFields.size == 1) {
                                         "${emptyFields.first()} cannot be empty"
                                     } else {
-                                        "Please fill in the required fields: ${emptyFields.joinToString(", ")}"
+                                        "Please fill in the required fields: ${
+                                            emptyFields.joinToString(
+                                                ", "
+                                            )
+                                        }"
                                     }
                                     errorMessage = message
 
@@ -111,7 +119,7 @@ fun AddBook(
                                         imageUrl = null,
                                         status = selectedStatus,
                                         totalPages = totalPages.toIntOrNull() ?: 0,
-                                        currentPage = currentPage.toIntOrNull() ?: 0
+                                        currentPage = 0
                                     )
 
                                     onNavigateBack()
@@ -201,26 +209,13 @@ fun AddBook(
                 minLines = 3
             )
 
-            Row(
+            IamReadingTextField(
+                value = totalPages,
+                onValueChange = { totalPages = it },
+                label = "Total Pages (optional)",
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IamReadingTextField(
-                    value = totalPages,
-                    onValueChange = { totalPages = it },
-                    label = "Total Pages (optional)",
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-
-                IamReadingTextField(
-                    value = currentPage,
-                    onValueChange = { currentPage = it },
-                    label = "Current Page (optional)",
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-            }
+                singleLine = true
+            )
 
             // Status selector (similar to BookDetails)
             Column(
@@ -241,7 +236,9 @@ fun AddBook(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                containerColor = if (isSelected) MaterialTheme.colorScheme.primary.copy(
+                                    alpha = 0.1f
+                                ) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                             ),
                             onClick = { selectedStatus = status }
                         ) {

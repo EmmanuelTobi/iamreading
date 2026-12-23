@@ -22,7 +22,7 @@ fun TextWidget(
             fontSize = fontSize ?: 16.sp,
             fontWeight = fontWeight ?: FontWeight.Normal,
             color = color ?: Pink80,
-            letterSpacing = 0.5.sp
+            letterSpacing = 0.7.sp
         )
     )
 

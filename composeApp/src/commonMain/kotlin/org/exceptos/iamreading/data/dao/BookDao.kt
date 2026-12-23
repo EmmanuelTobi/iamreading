@@ -19,6 +19,9 @@ interface BookDao {
     @Query("SELECT * FROM books WHERE id = :id")
     fun getBookById(id: Int): Flow<Book?>
 
+    @Query("SELECT * FROM books WHERE title LIKE :title LIMIT 1")
+    suspend fun findByTitleDirect(title: String): Book?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBook(book: Book)
 

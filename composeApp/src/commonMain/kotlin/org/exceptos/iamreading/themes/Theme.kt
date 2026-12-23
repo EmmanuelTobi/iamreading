@@ -26,9 +26,9 @@ private val LightColorScheme = lightColorScheme(
     onSecondary = Color.White,
     tertiary = AccentGreen,
     onTertiary = Color.White,
-    background = BackgroundLight,
+    background = Color.White,
     onBackground = Color(0xFF1F2937),
-    surface = SurfaceLight,
+    surface = Color.White,
     onSurface = Color(0xFF1F2937)
 )
 

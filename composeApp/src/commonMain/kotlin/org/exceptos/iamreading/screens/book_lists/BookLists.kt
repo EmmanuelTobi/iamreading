@@ -3,7 +3,7 @@ package org.exceptos.iamreading.screens.book_lists
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import org.jetbrains.compose.resources.painterResource
 import iamreading.composeapp.generated.resources.Res
@@ -64,15 +64,6 @@ fun BookLists(
                         )
                     }
                 },
-                actions = {
-//                    IconButton(onClick = { onNavigateToAddBook() }) {
-//                        Icon(
-//                            painter = painterResource(Res.drawable.ic_add),
-//                            contentDescription = "Add Book",
-//                            tint = MaterialTheme.colorScheme.onSurface
-//                        )
-//                    }
-                }
             )
         },
         floatingActionButton = {
@@ -101,7 +92,6 @@ fun BookLists(
                 FloatingActionButton(
                     onClick = {
                         onNavigateToAddBook()
-                        //openBottomSheet.value = true    ///will be revisiting later for better implementation
                     },
                     shape = RoundedCornerShape(16.dp)
                 ) {
@@ -149,12 +139,11 @@ fun BookLists(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(paddingValues)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
                         ) {
 
-                            items(items = result.data) { book ->
-                                Box (
+                            itemsIndexed(items = result.data) { index, book ->
+                                Box(
                                     Modifier.clickable {
                                         onNavigateToBookDetails(book.id)
                                     }
@@ -163,7 +152,10 @@ fun BookLists(
                                         drawableResource = null,
                                         title = book.title,
                                         description = book.description,
-                                        author = book.author
+                                        author = book.author,
+                                        status = book.status,
+                                        showDescription = false,
+                                        showDivider = index < result.data.size - 1
                                     )
                                 }
                             }

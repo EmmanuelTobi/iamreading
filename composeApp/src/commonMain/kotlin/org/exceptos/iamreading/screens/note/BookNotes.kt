@@ -58,6 +58,9 @@ fun BookNotes(
                         fontSize = 16.sp
                     )
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
                 navigationIcon = {
                     IconButton(onClick = { onNavigateBack() }) {
                         Icon(
@@ -153,6 +156,7 @@ fun BookNotes(
                     contentAlignment = Alignment.Center
                 ) {
                     if (selectedImageUri == null) {
+
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -164,10 +168,9 @@ fun BookNotes(
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(36.dp)
                             )
-                            Text(
-                                "Upload a book page",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
+                            TextWidget(
+                                "Upload the book page",
+                                fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -215,18 +218,6 @@ fun BookNotes(
             }
 
             IamReadingTextField(
-                value = pageNumber,
-                onValueChange = {
-                    pageNumber = it
-                    if (pageNumberError && it.isNotBlank()) pageNumberError = false
-                },
-                label = "Page Number",
-                isError = pageNumberError,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            IamReadingTextField(
                 value = noteText,
                 onValueChange = {
                     noteText = it
@@ -236,6 +227,18 @@ fun BookNotes(
                 isError = noteTextError,
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 4
+            )
+
+            IamReadingTextField(
+                value = pageNumber,
+                onValueChange = {
+                    pageNumber = it
+                    if (pageNumberError && it.isNotBlank()) pageNumberError = false
+                },
+                label = "Page Number",
+                isError = pageNumberError,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
             )
         }
     }

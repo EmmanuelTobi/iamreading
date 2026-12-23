@@ -28,6 +28,7 @@ import org.exceptos.iamreading.themes.AccentGreen
 import org.exceptos.iamreading.themes.Primary
 import org.exceptos.iamreading.views.BookItem
 import org.exceptos.iamreading.widgets.IamReadingTextField
+import org.exceptos.iamreading.widgets.TextWidget
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +50,7 @@ fun BookDetails(
     val book by viewModel.book.collectAsState()
     val bookNotes by viewModel.bookNotes.collectAsState()
     val currentBookPage by viewModel.currentPage.collectAsState()
+    val averageReadingPace by viewModel.averageReadingPace.collectAsState()
 
     LaunchedEffect(currentBookPage) {
         currentPage = currentBookPage.toString()
@@ -143,41 +145,6 @@ fun BookDetails(
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
-                        // Smooth Horizontal FilterChips Status Selector
-//                        Row(
-//                            modifier = Modifier.fillMaxWidth(),
-//                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-//                        ) {
-//                            BookStatus.entries.forEach { status ->
-//                                val isSelected = currentStatus == status
-//                                val label = when (status) {
-//                                    BookStatus.WANT_TO_READ -> "Want to Read"
-//                                    BookStatus.CURRENTLY_READING -> "Reading"
-//                                    BookStatus.FINISHED -> "Finished"
-//                                }
-//
-//                                FilterChip(
-//                                    selected = isSelected,
-//                                    onClick = { viewModel.updateBookStatus(status) },
-//                                    label = {
-//                                        Text(
-//                                            text = label,
-//                                            fontSize = 12.sp,
-//                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-//                                        )
-//                                    },
-//                                    modifier = Modifier.weight(1f),
-//                                    colors = FilterChipDefaults.filterChipColors(
-//                                        selectedContainerColor = Primary,
-//                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-//                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-//                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-//                                    ),
-//                                    shape = RoundedCornerShape(20.dp)
-//                                )
-//                            }
-//                        }
-
                         // Detailed View according to Status
                         when (currentStatus) {
                             BookStatus.WANT_TO_READ -> {
@@ -209,7 +176,7 @@ fun BookDetails(
                                                 color = MaterialTheme.colorScheme.onSurface
                                             )
                                         }
-                                        Text(
+                                        TextWidget(
                                             text = "Ready to start reading this book? Tap the button below to start reading your new added book.",
                                             fontSize = 13.sp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -287,39 +254,6 @@ fun BookDetails(
                                         }
                                     }
 
-                                    // Current Page Input & Mark Finished Button
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(
-                                            "Current Page",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.onSurface
-                                        )
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            IamReadingTextField(
-                                                value = currentPage,
-                                                onValueChange = {
-                                                    currentPage = it
-                                                    it.toIntOrNull()?.let { page ->
-                                                        viewModel.updateCurrentPage(page)
-                                                    }
-                                                },
-                                                label = "Page Number",
-                                                modifier = Modifier.weight(1f),
-                                                singleLine = true
-                                            )
-                                            OutlinedButton(
-                                                onClick = { viewModel.updateBookStatus(BookStatus.FINISHED) },
-                                                shape = RoundedCornerShape(8.dp),
-                                                modifier = Modifier.height(54.dp)
-                                            ) {
-                                                Text("Mark Finished", fontSize = 12.sp)
-                                            }
-                                        }
-                                    }
                                 }
                             }
 
@@ -434,22 +368,13 @@ fun BookDetails(
                             )
                             StatItem(
                                 label = "Average Reading Pace",
-                                value = "20 pages/day"
+                                value = averageReadingPace
                             )
                         }
                     }
                 }
             }
 
-            // AI Insights Section
-            item {
-                AiInsightSection(
-                    book = book,
-                    notes = bookNotes,
-                    modifier = Modifier.fillMaxWidth(),
-                    viewModel = viewModel
-                )
-            }
         }
 
         if (showDeleteDialog) {
@@ -538,145 +463,5 @@ private fun NoteItem(note: BookNotes) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun AiInsightSection(
-    book: Book?,
-    notes: List<BookNotes>,
-    modifier: Modifier = Modifier,
-    viewModel: BookDetailsViewModel
-) {
-    var showAiDialog by remember { mutableStateOf(false) }
-    var analyzeNotes by remember { mutableStateOf(false) }
-    var question by remember { mutableStateOf("") }
-    val aiResponse by viewModel.aiResponse.collectAsState()
-
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            "AI Insights",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Button(
-                onClick = {
-                    analyzeNotes = false
-                    showAiDialog = true
-                },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_auto_awesome),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Analyze Book")
-            }
-            Button(
-                onClick = {
-                    analyzeNotes = true
-                    showAiDialog = true
-                },
-                modifier = Modifier.weight(1f),
-                enabled = notes.isNotEmpty(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_sticky_note),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Analyze Notes")
-            }
-        }
-
-        aiResponse?.let { response ->
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = AccentGreen.copy(alpha = 0.08f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_auto_awesome),
-                            contentDescription = null,
-                            tint = AccentGreen
-                        )
-                        Text(
-                            text = "AI Response",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AccentGreen
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = response,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-        }
-    }
-
-    if (showAiDialog) {
-        AlertDialog(
-            onDismissRequest = { showAiDialog = false },
-            title = { Text(if (analyzeNotes) "Analyze Notes" else "Analyze Book") },
-            text = {
-                Column {
-                    Text(
-                        if (analyzeNotes) "What would you like to know about your notes?"
-                        else "What would you like to know about this book?"
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    IamReadingTextField(
-                        value = question,
-                        onValueChange = { question = it },
-                        label = "Ask anything...",
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.analyzeBookWithAI(question, analyzeNotes)
-                        showAiDialog = false
-                        question = ""
-                    },
-                    enabled = question.isNotEmpty(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text("Ask AI")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showAiDialog = false
-                    question = ""
-                }) {
-                    Text("Cancel")
-                }
-            }
-        )
     }
 }
