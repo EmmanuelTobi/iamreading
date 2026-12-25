@@ -32,7 +32,7 @@ fun appModule() = module {
         get<AppDatabase>().getBookNotesDao()
     }
 
-    includes(platformModule())
+    includes(platformModule(), networkModule())
 
     single { BookRepository(
         bookDao = get(named("PrimaryBookDao")),

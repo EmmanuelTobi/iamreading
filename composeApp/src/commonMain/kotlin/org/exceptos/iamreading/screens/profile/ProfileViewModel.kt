@@ -1,11 +1,20 @@
 package org.exceptos.iamreading.screens.profile
 
 import dev.icerock.moko.mvvm.viewmodel.ViewModel
+import io.ktor.client.plugins.ResponseException
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.io.IOException
+import org.exceptos.iamreading.data.model.AuthResponse
 import org.exceptos.iamreading.data.model.BookStatus
+import org.exceptos.iamreading.handlers.ResultHandler
+import org.exceptos.iamreading.repo.AuthRepository
 import org.exceptos.iamreading.repo.BookRepository
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -14,6 +23,8 @@ data class UserProfile(
     val name: String,
     val email: String
 )
+
+private fun AuthResponse.toUserProfile() = UserProfile(name = fullname, email = email)
 
 data class ReadingActivitySummary(
     val totalBooks: Int = 0,
@@ -32,14 +43,20 @@ sealed class CloudSyncStatus {
 }
 
 private object UserSessionStore {
-    val currentUser = MutableStateFlow<UserProfile?>(null)
     val syncStatus = MutableStateFlow<CloudSyncStatus>(CloudSyncStatus.Idle)
 }
 
 class ProfileViewModel : ViewModel(), KoinComponent {
     private val bookRepository: BookRepository by inject()
+    private val authRepository: AuthRepository by inject()
 
-    val currentUser: StateFlow<UserProfile?> = UserSessionStore.currentUser.asStateFlow()
+    val currentUser: StateFlow<UserProfile?> = authRepository.session
+        .map { it?.toUserProfile() }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            authRepository.session.value?.toUserProfile()
+        )
     val syncStatus: StateFlow<CloudSyncStatus> = UserSessionStore.syncStatus.asStateFlow()
 
     private val _activitySummary = MutableStateFlow(ReadingActivitySummary())
@@ -47,6 +64,9 @@ class ProfileViewModel : ViewModel(), KoinComponent {
 
     private val _authError = MutableStateFlow<String?>(null)
     val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    private val _isAuthenticating = MutableStateFlow(false)
+    val isAuthenticating: StateFlow<Boolean> = _isAuthenticating.asStateFlow()
 
     fun loadReadingActivity() {
         viewModelScope.launch {
@@ -68,65 +88,78 @@ class ProfileViewModel : ViewModel(), KoinComponent {
         _authError.value = null
     }
 
-    fun signIn(email: String, password: String): Boolean {
+    fun signIn(email: String, password: String) {
         val cleanEmail = email.trim()
         if (!isValidEmail(cleanEmail)) {
             _authError.value = "Please enter a valid email address."
-            return false
+            return
         }
         if (password.isBlank()) {
             _authError.value = "Please enter your password."
-            return false
+            return
         }
 
-        val displayName = cleanEmail
-            .substringBefore('@')
-            .replace('.', ' ')
-            .replace('_', ' ')
-            .split(' ')
-            .filter { it.isNotBlank() }
-            .joinToString(" ") { part ->
-                part.replaceFirstChar { it.uppercase() }
-            }
-            .ifBlank { "Reader" }
-
-        _authError.value = null
-        UserSessionStore.currentUser.value = UserProfile(
-            name = displayName,
-            email = cleanEmail
-        )
-        UserSessionStore.syncStatus.value = CloudSyncStatus.Idle
-        return true
+        authenticate(unauthorizedMessage = "Incorrect email or password.") {
+            authRepository.login(cleanEmail, password)
+        }
     }
 
-    fun signUp(name: String, email: String, password: String): Boolean {
+    fun signUp(name: String, email: String, password: String) {
         val cleanName = name.trim()
         val cleanEmail = email.trim()
         if (cleanName.isBlank()) {
             _authError.value = "Please enter your full name."
-            return false
+            return
         }
         if (!isValidEmail(cleanEmail)) {
             _authError.value = "Please enter a valid email address."
-            return false
+            return
         }
         if (password.length < 6) {
             _authError.value = "Password must be at least 6 characters."
-            return false
+            return
         }
 
-        _authError.value = null
-        UserSessionStore.currentUser.value = UserProfile(
-            name = cleanName,
-            email = cleanEmail
-        )
-        UserSessionStore.syncStatus.value = CloudSyncStatus.Idle
-        return true
+        authenticate(
+            unauthorizedMessage = "We couldn't create your account. Please try again.") {
+            authRepository.signUp(cleanName, cleanEmail, password)
+            }
     }
+
+    private fun authenticate(
+        unauthorizedMessage: String,
+        request: suspend () -> ResultHandler<AuthResponse>
+    ) {
+        if (_isAuthenticating.value) return
+        _authError.value = null
+        _isAuthenticating.value = true
+        viewModelScope.launch {
+            try {
+                val result = request()
+                if (result is ResultHandler.Error) {
+                    _authError.value = authErrorMessage(result.exception, unauthorizedMessage)
+                }
+            } finally {
+                _isAuthenticating.value = false
+            }
+        }
+    }
+
+    private fun authErrorMessage(exception: Exception, unauthorizedMessage: String): String =
+        when (exception) {
+            is ResponseException -> when (exception.response.status) {
+                HttpStatusCode.Unauthorized -> unauthorizedMessage
+                HttpStatusCode.Conflict -> "An account with this email already exists."
+                HttpStatusCode.BadRequest -> "Please check your details and try again."
+                else -> "Something went wrong on our side. Please try again later."
+            }
+            is IOException -> "Couldn't reach the server. Check your connection and try again."
+            else -> exception.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Please try again."
+        }
 
     fun signOut() {
         _authError.value = null
-        UserSessionStore.currentUser.value = null
+        authRepository.signOut()
         UserSessionStore.syncStatus.value = CloudSyncStatus.Idle
     }
 

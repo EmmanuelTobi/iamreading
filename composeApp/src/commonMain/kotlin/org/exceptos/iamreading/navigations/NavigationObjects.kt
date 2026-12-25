@@ -1,7 +1,6 @@
 package org.exceptos.iamreading.navigations
 
 import kotlinx.serialization.Serializable
-import org.exceptos.iamreading.data.model.BookStatus
 
 class NavigationObjects {
 
@@ -10,7 +9,8 @@ class NavigationObjects {
 
     @Serializable
     data class BookListsScreen (
-        val status: BookStatus
+        // BookStatus name: enum route arguments crash on iOS without a custom NavType
+        val status: String
     )
 
     @Serializable

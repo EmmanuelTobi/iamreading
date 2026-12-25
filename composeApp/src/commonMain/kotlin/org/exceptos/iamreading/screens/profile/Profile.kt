@@ -70,6 +70,7 @@ fun Profile(
     val activitySummary by viewModel.activitySummary.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
     val authError by viewModel.authError.collectAsState()
+    val isAuthenticating by viewModel.isAuthenticating.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.loadReadingActivity()
@@ -113,6 +114,7 @@ fun Profile(
             if (user == null) {
                 AuthSection(
                     errorMessage = authError,
+                    isLoading = isAuthenticating,
                     onClearError = viewModel::clearError,
                     onSignIn = viewModel::signIn,
                     onSignUp = viewModel::signUp
@@ -137,9 +139,10 @@ fun Profile(
 @Composable
 private fun AuthSection(
     errorMessage: String?,
+    isLoading: Boolean,
     onClearError: () -> Unit,
-    onSignIn: (String, String) -> Boolean,
-    onSignUp: (String, String, String) -> Boolean
+    onSignIn: (String, String) -> Unit,
+    onSignUp: (String, String, String) -> Unit
 ) {
 
     var isSignUpMode by remember { mutableStateOf(false) }
@@ -285,10 +288,15 @@ private fun AuthSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
+                enabled = !isLoading,
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text(
-                    text = if (isSignUpMode) "Sign Up" else "Log In",
+                    text = when {
+                        isLoading -> "Please wait..."
+                        isSignUpMode -> "Sign Up"
+                        else -> "Log In"
+                    },
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
