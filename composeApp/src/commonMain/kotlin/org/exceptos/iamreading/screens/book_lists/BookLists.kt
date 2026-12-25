@@ -94,13 +94,28 @@ fun BookLists(
                     onClick = {
                         onNavigateToAddBook()
                     },
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_add),
-                        contentDescription = "Add Book"
-                    )
-                }
+                    content = {
+                        Row (
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_add),
+                                contentDescription = "Add Book",
+                                tint = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            TextWidget(
+                                text = "Add Book",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
+                    },
+                    shape = RoundedCornerShape(36.dp)
+                )
 
             }
 

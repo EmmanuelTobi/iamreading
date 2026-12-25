@@ -50,10 +50,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import iamreading.composeapp.generated.resources.Res
 import iamreading.composeapp.generated.resources.ic_arrow_left
+import iamreading.composeapp.generated.resources.ic_eye
+import iamreading.composeapp.generated.resources.ic_eye_off
 import org.exceptos.iamreading.themes.AccentGreen
 import org.exceptos.iamreading.themes.Primary
 import org.exceptos.iamreading.widgets.IamReadingTextField
@@ -66,6 +69,7 @@ fun Profile(
     onNavigateBack: () -> Unit = {},
     viewModel: ProfileViewModel = remember { ProfileViewModel() }
 ) {
+
     val currentUser by viewModel.currentUser.collectAsState()
     val activitySummary by viewModel.activitySummary.collectAsState()
     val syncStatus by viewModel.syncStatus.collectAsState()
@@ -146,6 +150,7 @@ private fun AuthSection(
 ) {
 
     var isSignUpMode by remember { mutableStateOf(false) }
+    var passwordVisible by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -258,7 +263,16 @@ private fun AuthSection(
                 label = "Password",
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
+                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                trailingIcon = {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        Icon(
+                            painter = painterResource(if (passwordVisible) Res.drawable.ic_eye else Res.drawable.ic_eye_off),
+                            contentDescription = if (passwordVisible) "Hide password" else "Show password",
+                            tint = if (passwordVisible) AccentGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
             )
 

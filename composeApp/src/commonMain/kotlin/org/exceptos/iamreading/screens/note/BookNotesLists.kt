@@ -22,6 +22,7 @@ import iamreading.composeapp.generated.resources.ic_add
 import iamreading.composeapp.generated.resources.ic_arrow_left
 import iamreading.composeapp.generated.resources.ic_sticky_note
 import org.exceptos.iamreading.data.model.BookNotes
+import org.exceptos.iamreading.data.model.pageImages
 import org.exceptos.iamreading.screens.book_details.BookDetailsViewModel
 import org.exceptos.iamreading.themes.Primary
 import org.exceptos.iamreading.views.NoteItem
@@ -179,7 +180,7 @@ fun NoteDetailsBottomSheet(
                     lineHeight = 22.sp
                 )
 
-                if (note.noteImage.isNotBlank()) {
+                note.pageImages.forEach { image ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -189,7 +190,7 @@ fun NoteDetailsBottomSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         AsyncImage(
-                            model = note.noteImage,
+                            model = image,
                             contentDescription = "Note Image",
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop

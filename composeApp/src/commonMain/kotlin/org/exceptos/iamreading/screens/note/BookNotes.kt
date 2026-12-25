@@ -1,6 +1,8 @@
 package org.exceptos.iamreading.screens.note
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,18 +13,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import iamreading.composeapp.generated.resources.Res
 import iamreading.composeapp.generated.resources.ic_add
 import iamreading.composeapp.generated.resources.ic_arrow_left
 import iamreading.composeapp.generated.resources.ic_close
-import iamreading.composeapp.generated.resources.ic_sticky_note
+import org.exceptos.iamreading.utils.rememberImagePicker
 import org.exceptos.iamreading.widgets.FloatingSnackbarHost
 import org.exceptos.iamreading.widgets.IamReadingTextField
+import org.exceptos.iamreading.widgets.ImageSourceBottomSheet
 import org.exceptos.iamreading.widgets.TextWidget
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -38,9 +43,15 @@ fun BookNotes(
 
     var noteText by remember { mutableStateOf("") }
     var pageNumber by remember { mutableStateOf("") }
-    var selectedImageUri by remember { mutableStateOf<String?>(null) }
+    var pageImages by remember { mutableStateOf(emptyList<String>()) }
+    var showImageChoiceSheet by remember { mutableStateOf(false) }
     var noteTextError by remember { mutableStateOf(false) }
     var pageNumberError by remember { mutableStateOf(false) }
+
+    val imagePicker = rememberImagePicker { savedPath ->
+        if (savedPath != null) pageImages = pageImages + savedPath
+        showImageChoiceSheet = false
+    }
 
     LaunchedEffect(bookId) {
         viewModel.loadBook(bookId)
@@ -108,7 +119,7 @@ fun BookNotes(
                                     viewModel.addBookNote(
                                         description = noteText,
                                         pageNumber = pageNumber.toInt(),
-                                        noteImage = selectedImageUri ?: "",
+                                        noteImage = pageImages.joinToString("\n"),
                                         onSuccess = onNavigateBack
                                     )
                                 }
@@ -138,89 +149,11 @@ fun BookNotes(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            // Image Upload Place View
-            Card(
-                modifier = Modifier
-                    .height(180.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) {
-                        selectedImageUri = if (selectedImageUri == null) {
-                            "page_image_attached.jpg"
-                        } else null
-                    }
-                    .padding(horizontal = 16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                )
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (selectedImageUri == null) {
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_add),
-                                contentDescription = "Upload Page Image",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(36.dp)
-                            )
-                            TextWidget(
-                                "Upload the book page",
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    } else {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_sticky_note),
-                                    contentDescription = "Uploaded Page Image",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Column {
-                                    Text(
-                                        "Page image attached",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        selectedImageUri ?: "",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                            IconButton(onClick = { selectedImageUri = null }) {
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_close),
-                                    contentDescription = "Remove Image",
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            PagePhotos(
+                images = pageImages,
+                onAdd = { showImageChoiceSheet = true },
+                onRemove = { pageImages = pageImages - it }
+            )
 
             IamReadingTextField(
                 value = noteText,
@@ -245,6 +178,71 @@ fun BookNotes(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+        }
+
+        if (showImageChoiceSheet) {
+            ImageSourceBottomSheet(
+                onDismiss = { showImageChoiceSheet = false },
+                onGalleryClick = { imagePicker.launchGallery() },
+                onCameraClick = { imagePicker.launchCamera() },
+                title = "Add Book Page"
+            )
+        }
+    }
+}
+
+@Composable
+private fun PagePhotos(
+    images: List<String>,
+    onAdd: () -> Unit,
+    onRemove: (String) -> Unit
+) {
+    val tile = Modifier
+        .size(width = 120.dp, height = 160.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        images.forEach { image ->
+            Box(tile) {
+                AsyncImage(
+                    model = image,
+                    contentDescription = "Book page",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+                IconButton(
+                    onClick = { onRemove(image) },
+                    modifier = Modifier.align(Alignment.TopEnd)
+                ) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_close),
+                        contentDescription = "Remove page",
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+
+        Column(
+            modifier = tile.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onAdd
+            ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_add),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(28.dp)
+            )
+            TextWidget("Add page", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

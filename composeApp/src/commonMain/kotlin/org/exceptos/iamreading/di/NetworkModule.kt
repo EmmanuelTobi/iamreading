@@ -12,6 +12,9 @@ fun networkModule() = module {
 
     single { AuthApi(client = get()) }
 
-    single { AuthRepository(authApi = get()) }
+    single { AuthRepository(
+        authApi = get(), 
+        persist = get()) 
+    }
 
 }

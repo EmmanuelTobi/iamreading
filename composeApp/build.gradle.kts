@@ -63,6 +63,8 @@ kotlin {
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor)
             implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.multiplatform.settings)
             implementation(libs.navigation.compose)
 
             implementation(libs.sqlite.bundled)

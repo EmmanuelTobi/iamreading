@@ -8,6 +8,7 @@ import org.exceptos.iamreading.data.dao.StatsDao
 import org.exceptos.iamreading.data.db.AppDatabase
 import org.exceptos.iamreading.data.model.BookStatus
 import org.exceptos.iamreading.screens.home.HomeViewmodel
+import org.exceptos.iamreading.utils.PersistHandler
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -31,6 +32,8 @@ fun appModule() = module {
     single<BookNoteDao>(named("BookNotesDao")) {
         get<AppDatabase>().getBookNotesDao()
     }
+
+    single { PersistHandler() }
 
     includes(platformModule(), networkModule())
 

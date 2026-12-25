@@ -14,3 +14,6 @@ data class BookNotes (
     val dateModified: String,
     val noteImage: String
 )
+
+val BookNotes.pageImages: List<String>
+    get() = noteImage.lines().filter { it.isNotBlank() }

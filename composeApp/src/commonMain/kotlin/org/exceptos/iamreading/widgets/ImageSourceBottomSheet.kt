@@ -45,7 +45,7 @@ fun ImageSourceBottomSheet(
                 // Option 2: Camera
                 ImageOptionTile(
                     title = "Take a Photo",
-                    subtitle = "Use camera to capture cover photo",
+                    subtitle = "Capture it with your camera",
                     backgroundColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f),
                     contentColor = MaterialTheme.colorScheme.tertiary,
                     onClick = onCameraClick

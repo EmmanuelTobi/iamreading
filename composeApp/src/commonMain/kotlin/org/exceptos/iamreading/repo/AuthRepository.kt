@@ -9,11 +9,16 @@ import org.exceptos.iamreading.data.model.LoginRequest
 import org.exceptos.iamreading.data.model.SignUpRequest
 import org.exceptos.iamreading.data.remote.AuthApi
 import org.exceptos.iamreading.handlers.ResultHandler
+import org.exceptos.iamreading.utils.PersistHandler
 
-class AuthRepository(private val authApi: AuthApi) {
+private const val SESSION_KEY = "session"
 
-    // Held in memory only, so the user is signed out when the app process ends.
-    private val _session = MutableStateFlow<AuthResponse?>(null)
+class AuthRepository(
+    private val authApi: AuthApi,
+    private val persist: PersistHandler
+) {
+
+    private val _session = MutableStateFlow(persist.load<AuthResponse>(SESSION_KEY))
     val session: StateFlow<AuthResponse?> = _session.asStateFlow()
 
     suspend fun login(email: String, password: String): ResultHandler<AuthResponse> =
@@ -32,7 +37,7 @@ class AuthRepository(private val authApi: AuthApi) {
             response
         }
 
-        _session.value = finalResponse
+        startSession(finalResponse)
         ResultHandler.Success(finalResponse)
 
     } catch (e: CancellationException) {
@@ -42,7 +47,13 @@ class AuthRepository(private val authApi: AuthApi) {
     }
 
     fun signOut() {
+        persist.remove(SESSION_KEY)
         _session.value = null
+    }
+
+    private fun startSession(user: AuthResponse) {
+        persist.save(SESSION_KEY, user)
+        _session.value = user
     }
 
     private suspend fun authenticate(
@@ -51,7 +62,7 @@ class AuthRepository(private val authApi: AuthApi) {
 
         val response = request()
 
-        _session.value = response
+        startSession(response)
         ResultHandler.Success(response)
 
     } catch (e: CancellationException) {

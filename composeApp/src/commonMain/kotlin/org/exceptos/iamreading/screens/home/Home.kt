@@ -48,10 +48,12 @@ import androidx.compose.ui.unit.sp
 import iamreading.composeapp.generated.resources.ic_add
 import iamreading.composeapp.generated.resources.ic_book
 import org.exceptos.iamreading.data.model.BookStatus
+import org.exceptos.iamreading.repo.AuthRepository
 import org.exceptos.iamreading.screens.book_lists.BookLists
 import org.exceptos.iamreading.views.BookItem
 import org.exceptos.iamreading.views.LibraryItem
 import org.exceptos.iamreading.widgets.TextWidget
+import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,6 +136,7 @@ fun LibraryContent(
         }
     )
 
+    val user by koinInject<AuthRepository>().session.collectAsState()
     val libraryStats = viewModel.libraryStats.collectAsState().value
     val allBooks = viewModel.allBooks.collectAsState().value
 
@@ -149,6 +152,15 @@ fun LibraryContent(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(28.dp)
         ) {
+            user?.let {
+                TextWidget(
+                    text = "Hi, ${it.fullname}",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
             // My Library Section
             TextWidget(
                 text = "My Library",
