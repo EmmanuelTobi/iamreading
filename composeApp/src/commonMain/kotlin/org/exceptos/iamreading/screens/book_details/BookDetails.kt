@@ -125,6 +125,7 @@ fun BookDetails(
             item {
                 book?.let { currentBook ->
                     BookItem(
+                        imageUrl = currentBook.imageUrl,
                         drawableResource = null,
                         title = currentBook.title,
                         description = currentBook.description,

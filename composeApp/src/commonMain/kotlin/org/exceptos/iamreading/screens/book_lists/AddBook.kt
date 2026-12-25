@@ -25,6 +25,11 @@ import iamreading.composeapp.generated.resources.Res
 import iamreading.composeapp.generated.resources.ic_add
 import iamreading.composeapp.generated.resources.ic_arrow_left
 
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+import org.exceptos.iamreading.utils.rememberImagePicker
+import org.exceptos.iamreading.widgets.ImageSourceBottomSheet
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddBook(
@@ -39,7 +44,16 @@ fun AddBook(
     var author by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var totalPages by remember { mutableStateOf("") }
+    var coverImageUrl by remember { mutableStateOf<String?>(null) }
+    var showImageChoiceSheet by remember { mutableStateOf(false) }
     var selectedStatus by remember { mutableStateOf(BookStatus.WANT_TO_READ) }
+
+    val imagePicker = rememberImagePicker { savedPath ->
+        if (savedPath != null) {
+            coverImageUrl = savedPath
+        }
+        showImageChoiceSheet = false
+    }
 
     var titleError by remember { mutableStateOf(false) }
     var authorError by remember { mutableStateOf(false) }
@@ -118,7 +132,7 @@ fun AddBook(
                                         title = title,
                                         author = author,
                                         description = description,
-                                        imageUrl = null,
+                                        imageUrl = coverImageUrl,
                                         status = selectedStatus,
                                         totalPages = totalPages.toIntOrNull() ?: 0,
                                         currentPage = 0
@@ -134,6 +148,7 @@ fun AddBook(
                             TextWidget(
                                 "Add Book",
                                 fontSize = 16.sp,
+                                color = MaterialTheme.colorScheme.onPrimary,
                                 fontWeight = FontWeight.W500
                             )
                         }
@@ -152,30 +167,46 @@ fun AddBook(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
 
-            // Image placeholder
+            // Image cover placeholder
             Box(
                 modifier = Modifier
-                    .height(200.dp)
+                    .width(170.dp)
+                    .height(220.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        showImageChoiceSheet = true
+                    },
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(horizontal = 26.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_add),
-                        contentDescription = "Add Image",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp)
+                if (!coverImageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = coverImageUrl,
+                        contentDescription = "Book Cover",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
                     )
-                    Text(
-                        "Tap to add cover",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 26.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_add),
+                            contentDescription = "Add Image",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        TextWidget(
+                            text = "Add book cover",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -269,6 +300,24 @@ fun AddBook(
                     }
                 }
             }
+        }
+
+        if (showImageChoiceSheet) {
+            ImageSourceBottomSheet(
+                onDismiss = { showImageChoiceSheet = false },
+                onGalleryClick = {
+                    imagePicker.launchGallery()
+                },
+                onCameraClick = {
+                    imagePicker.launchCamera()
+                },
+                onRemoveClick = if (!coverImageUrl.isNullOrBlank()) {
+                    {
+                        coverImageUrl = null
+                        showImageChoiceSheet = false
+                    }
+                } else null
+            )
         }
     }
 }

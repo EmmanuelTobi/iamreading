@@ -30,12 +30,16 @@ import org.exceptos.iamreading.widgets.TextWidget
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
+
 @Composable
 fun BookItem(
     title: String,
     description: String,
     author: String,
     modifier: Modifier = Modifier,
+    imageUrl: String? = null,
     drawableResource: DrawableResource? = null,
     status: String? = null,
     showDescription: Boolean = true,
@@ -60,7 +64,14 @@ fun BookItem(
                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)),
                 contentAlignment = Alignment.Center
             ) {
-                if (drawableResource != null) {
+                if (!imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = imageUrl,
+                        contentDescription = title,
+                        modifier = Modifier.fillMaxWidth().height(78.dp),
+                        contentScale = ContentScale.Crop
+                    )
+                } else if (drawableResource != null) {
                     Image(
                         painter = painterResource(drawableResource),
                         contentDescription = null,
