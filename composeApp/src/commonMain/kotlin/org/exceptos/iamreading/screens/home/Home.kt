@@ -238,6 +238,7 @@ fun LibraryContent(
                 Column {
                     displayedBooks.forEachIndexed { index, book ->
                         BookItem(
+                            imageUrl = book.imageUrl,
                             drawableResource = null,
                             title = book.title,
                             description = book.description,

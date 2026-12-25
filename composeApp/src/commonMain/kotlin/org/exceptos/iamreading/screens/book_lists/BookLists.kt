@@ -153,6 +153,7 @@ fun BookLists(
                                     }
                                 ) {
                                     BookItem(
+                                        imageUrl = book.imageUrl,
                                         drawableResource = null,
                                         title = book.title,
                                         description = book.description,
